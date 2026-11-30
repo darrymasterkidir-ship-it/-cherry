@@ -1,0 +1,323 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101610">
+<title>DISCIPLINE OS</title>
+
+<style>
+:root {
+  --bg: #101610;
+  --panel: #19221a;
+  --panel2: #222d23;
+  --green: #a4c46a;
+  --text: #e8eee1;
+  --muted: #899583;
+  --border: #354332;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+  padding: 20px;
+}
+.app { max-width: 900px; margin: auto; }
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 18px;
+}
+.logo { font-weight: 900; letter-spacing: 3px; }
+.status { color: var(--green); font-size: 11px; }
+h1 { font-size: 30px; margin-bottom: 5px; }
+h2 { font-size: 17px; }
+.muted { color: var(--muted); font-size: 13px; }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+  margin: 20px 0;
+}
+.card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 17px;
+  margin-bottom: 15px;
+}
+.stat {
+  font-size: 28px;
+  font-weight: 800;
+  color: var(--green);
+  margin-top: 8px;
+}
+.progress {
+  height: 8px;
+  background: #303c30;
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 12px;
+}
+.bar {
+  height: 100%;
+  width: 0%;
+  background: var(--green);
+  transition: width .3s;
+}
+.item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--border);
+}
+.item:last-child { border: 0; }
+input[type=checkbox] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--green);
+}
+.done { text-decoration: line-through; color: var(--muted); }
+button, input[type=text] {
+  background: var(--panel2);
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+button { cursor: pointer; }
+button:active { opacity: .7; }
+.add {
+  background: var(--green);
+  color: #172011;
+  font-weight: bold;
+  border: 0;
+}
+.add-row { display: flex; gap: 8px; }
+.add-row input { flex: 1; min-width: 0; }
+footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 11px;
+  padding: 25px 0;
+  letter-spacing: 2px;
+}
+@media(min-width:650px) {
+  .grid { grid-template-columns: repeat(4, 1fr); }
+  .columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 15px;
+  }
+}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+  <div class="logo">DISCIPLINE OS</div>
+  <div class="status">● SYSTEM ONLINE</div>
+</header>
+
+<main>
+  <p class="muted" id="date"></p>
+  <h1>Daily Operations.</h1>
+  <p class="muted">Consistency is earned. Execute your missions.</p>
+
+  <div class="grid">
+    <div class="card">
+      <div class="muted">TOTAL XP</div>
+      <div class="stat" id="xp">0</div>
+    </div>
+    <div class="card">
+      <div class="muted">CURRENT LEVEL</div>
+      <div class="stat" id="level">1</div>
+    </div>
+    <div class="card">
+      <div class="muted">MISSIONS COMPLETE</div>
+      <div class="stat" id="completed">0/0</div>
+    </div>
+    <div class="card">
+      <div class="muted">HABITS COMPLETE</div>
+      <div class="stat" id="habitCount">0/0</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>LEVEL PROGRESSION</h2>
+    <div class="muted" id="xpText">0 / 100 XP to next level</div>
+    <div class="progress"><div class="bar" id="xpBar"></div></div>
+  </div>
+
+  <div class="columns">
+    <section class="card">
+      <h2>01 / DAILY MISSIONS</h2>
+      <div id="missions"></div>
+      <div class="add-row">
+        <input id="missionInput" type="text" placeholder="New mission...">
+        <button class="add" onclick="addMission()">+</button>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>02 / HABIT TRACKER</h2>
+      <div id="habits"></div>
+      <div class="add-row">
+        <input id="habitInput" type="text" placeholder="New habit...">
+        <button class="add" onclick="addHabit()">+</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="card">
+    <h2>03 / PERFORMANCE REPORT</h2>
+    <div class="muted">Total completed missions</div>
+    <div class="stat" id="totalDone">0</div>
+    <div class="muted">Your personal progress is stored on this device.</div>
+  </div>
+
+  <button onclick="resetToday()">RESET TODAY</button>
+</main>
+
+<footer>
+  DISCIPLINE IS A DAILY DECISION.
+</footer>
+</div>
+
+<script>
+const today = new Date().toLocaleDateString("en-CA");
+
+let data = JSON.parse(localStorage.getItem("disciplineOS")) || {
+  xp: 0,
+  totalDone: 0,
+  date: today,
+  missions: [
+    {name:"Complete schoolwork", done:false},
+    {name:"Complete physical training", done:false},
+    {name:"Read for 15 minutes", done:false},
+    {name:"Prepare for tomorrow", done:false}
+  ],
+  habits: [
+    {name:"Drink enough water", done:false},
+    {name:"Keep my room organized", done:false},
+    {name:"Read daily", done:false}
+  ]
+};
+
+if (data.date !== today) {
+  data.date = today;
+  data.missions.forEach(m => m.done = false);
+  data.habits.forEach(h => h.done = false);
+  save();
+}
+
+function save() {
+  localStorage.setItem("disciplineOS", JSON.stringify(data));
+}
+
+function render() {
+  document.getElementById("date").textContent =
+    new Date().toLocaleDateString("en-GB", {
+      weekday:"long", day:"numeric", month:"long", year:"numeric"
+    });
+
+  let level = Math.floor(data.xp / 100) + 1;
+  let progress = data.xp % 100;
+
+  document.getElementById("xp").textContent = data.xp;
+  document.getElementById("level").textContent = level;
+  document.getElementById("xpText").textContent =
+    progress + " / 100 XP to next level";
+  document.getElementById("xpBar").style.width = progress + "%";
+
+  let done = data.missions.filter(m => m.done).length;
+  let habitsDone = data.habits.filter(h => h.done).length;
+
+  document.getElementById("completed").textContent =
+    done + "/" + data.missions.length;
+  document.getElementById("habitCount").textContent =
+    habitsDone + "/" + data.habits.length;
+  document.getElementById("totalDone").textContent = data.totalDone;
+
+  document.getElementById("missions").innerHTML =
+    data.missions.map((m,i) => `
+      <div class="item">
+        <input type="checkbox" ${m.done ? "checked":""}
+          onchange="toggleMission(${i})">
+        <span class="${m.done ? "done":""}">${escapeHTML(m.name)}</span>
+      </div>
+    `).join("");
+
+  document.getElementById("habits").innerHTML =
+    data.habits.map((h,i) => `
+      <div class="item">
+        <input type="checkbox" ${h.done ? "checked":""}
+          onchange="toggleHabit(${i})">
+        <span class="${h.done ? "done":""}">${escapeHTML(h.name)}</span>
+      </div>
+    `).join("");
+}
+
+function escapeHTML(str) {
+  return String(str).replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;",
+    '"':"&quot;", "'":"&#39;"
+  })[c]);
+}
+
+function toggleMission(i) {
+  let m = data.missions[i];
+  m.done = !m.done;
+  data.xp += m.done ? 20 : -20;
+  data.totalDone += m.done ? 1 : -1;
+  save();
+  render();
+}
+
+function toggleHabit(i) {
+  let h = data.habits[i];
+  h.done = !h.done;
+  data.xp += h.done ? 10 : -10;
+  save();
+  render();
+}
+
+function addMission() {
+  let input = document.getElementById("missionInput");
+  if (!input.value.trim()) return;
+  data.missions.push({name:input.value.trim(), done:false});
+  input.value = "";
+  save();
+  render();
+}
+
+function addHabit() {
+  let input = document.getElementById("habitInput");
+  if (!input.value.trim()) return;
+  data.habits.push({name:input.value.trim(), done:false});
+  input.value = "";
+  save();
+  render();
+}
+
+function resetToday() {
+  if (!confirm("Reset all today's missions and habits?")) return;
+  data.missions.forEach(m => m.done = false);
+  data.habits.forEach(h => h.done = false);
+  save();
+  render();
+}
+
+render();
+</script>
+</body>
+</html>
